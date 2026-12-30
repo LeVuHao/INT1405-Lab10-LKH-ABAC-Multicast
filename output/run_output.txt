@@ -1,0 +1,138 @@
+
+===========================================================================
+             LAB 10: SECURE GROUP MULTICAST & ABAC SIMULATOR            
+===========================================================================
+System Configuration:
+  • Tree Architecture : Binary LKH (Height h=3, Capacity N=8)
+  • Symmetric Cipher  : AES-256-GCM (Payload + KEK distribution)
+  • Access Control    : Attribute-Based Access Control (ABAC)
+  • Permitted Roles   : ['Publisher', 'Admin']
+  • Permitted Hours   : 08:00 - 18:00
+
+===========================================================================
+                 STEP 1: INITIALIZE KEY SERVER & LKH TREE               
+===========================================================================
+[21:20:09] [KEY_SERVER] LKH Binary Tree Initialized (N=8 Members, Height h=3).
+[21:20:09] [KEY_SERVER] Initial Root Group Key K_0 Fingerprint: 9287F0A6
+[21:20:09] [KEY_SERVER] Listening on TCP 127.0.0.1:9999...
+
+===========================================================================
+          STEP 2: DYNAMIC MEMBER JOIN & FORWARD SECRECY REKEYING        
+===========================================================================
+[21:20:09] [CLIENT_1] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[21:20:09] [KEY_SERVER] Assigned CLIENT_1 to Leaf Node 7. Updated Root Key K_0: 3995F649
+[21:20:09] [CLIENT_1] Successfully joined group at leaf 7. Holding 4 keys. Root K_0: 3995F649
+[21:20:10] [CLIENT_2] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[21:20:10] [KEY_SERVER] Assigned CLIENT_2 to Leaf Node 8. Updated Root Key K_0: 678A67C6
+[21:20:10] [CLIENT_2] Successfully joined group at leaf 8. Holding 4 keys. Root K_0: 678A67C6
+[21:20:10] [CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (678A67C6).
+[21:20:10] [CLIENT_3] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[21:20:10] [KEY_SERVER] Assigned CLIENT_3 to Leaf Node 9. Updated Root Key K_0: F1048EAA
+[21:20:10] [CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (F1048EAA).
+[21:20:10] [CLIENT_3] Successfully joined group at leaf 9. Holding 4 keys. Root K_0: F1048EAA
+[21:20:10] [CLIENT_2] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (F1048EAA).
+[21:20:10] [CLIENT_7] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[21:20:10] [KEY_SERVER] Assigned CLIENT_7 to Leaf Node 10. Updated Root Key K_0: 5721A05D
+[21:20:10] [CLIENT_7] Successfully joined group at leaf 10. Holding 4 keys. Root K_0: 5721A05D
+[21:20:10] [CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (5721A05D).
+[21:20:10] [CLIENT_2] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (5721A05D).
+[21:20:10] [CLIENT_3] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (5721A05D).
+
+===========================================================================
+        STEP 3: MULTICAST DISPATCH & ABAC EVALUATION (AUTHORIZED)       
+===========================================================================
+[TEST] CLIENT_1 (Role: Publisher, Time: 10:30) dispatches SYSTEM_ALERT...
+[21:20:10] [ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[21:20:10] [KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0 (5721A05D).
+[21:20:10] [CLIENT_1] Successfully decrypted multicast [SYSTEM_ALERT] from CLIENT_1: 'CRITICAL: Database maintenance window starting at 23:00 UTC.' (Authenticated via AES-256-GCM tag)
+[21:20:10] [CLIENT_2] Successfully decrypted multicast [SYSTEM_ALERT] from CLIENT_1: 'CRITICAL: Database maintenance window starting at 23:00 UTC.' (Authenticated via AES-256-GCM tag)
+[21:20:10] [CLIENT_3] Successfully decrypted multicast [SYSTEM_ALERT] from CLIENT_1: 'CRITICAL: Database maintenance window starting at 23:00 UTC.' (Authenticated via AES-256-GCM tag)
+[21:20:10] [CLIENT_7] Successfully decrypted multicast [SYSTEM_ALERT] from CLIENT_1: 'CRITICAL: Database maintenance window starting at 23:00 UTC.' (Authenticated via AES-256-GCM tag)
+-> Multicast dispatch status: True (Multicast delivered successfully.)
+
+===========================================================================
+             STEP 4: ABAC POLICY ENFORCEMENT - NEGATIVE TESTS           
+===========================================================================
+
+--- [TEST 4A] Multicast Denied by Role (Subscriber) ---
+[21:20:11] [ABAC_ENGINE] Policy Evaluation DENIED for CLIENT_2: DENIED: Role 'Subscriber' of subject 'CLIENT_2' is not authorized to multicast. Required roles: ['Publisher', 'Admin'].
+-> Client_2 (Subscriber) Result: DENIED (Expected) -> Reason: DENIED: Role 'Subscriber' of subject 'CLIENT_2' is not authorized to multicast. Required roles: ['Publisher', 'Admin'].
+
+--- [TEST 4B] Multicast Denied by Time Window (22:30) ---
+[21:20:11] [ABAC_ENGINE] Policy Evaluation DENIED for CLIENT_1: DENIED: Request time '22:30' is outside permitted operational hours (08:00 - 18:00).
+-> Client_1 (Time: 22:30) Result: DENIED (Expected) -> Reason: DENIED: Request time '22:30' is outside permitted operational hours (08:00 - 18:00).
+
+===========================================================================
+     STEP 5: DYNAMIC MEMBER LEAVE (CLIENT_7) & BACKWARD SECRECY REKEY   
+===========================================================================
+Current Root Key K_0 Fingerprint before leave: 5721A05D
+[21:20:11] [CLIENT_7] Leaving Group... Executing Backward Secrecy Rekey.
+[21:20:11] [KEY_SERVER] Generated 6 Rekey Blocks (d*h = 2*3). Revoked CLIENT_7.
+[21:20:11] [KEY_SERVER] New Root Group Key K_0 Fingerprint: AAD0CF45
+[21:20:11] [CLIENT_7] Successfully left the group. Local keys revoked.
+[21:20:11] [CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (AAD0CF45).
+[21:20:11] [CLIENT_2] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (AAD0CF45).
+[21:20:11] [CLIENT_3] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (AAD0CF45).
+
+===========================================================================
+          STEP 6: POST-LEAVE MULTICAST & BACKWARD SECRECY PROOF         
+===========================================================================
+[TEST] CLIENT_1 dispatches post-leave multicast under K_0_New...
+[21:20:12] [ABAC_ENGINE] Policy Evaluation PASSED -> Multicast Delivered.
+[21:20:12] [KEY_SERVER] Multicast Dispatch: AES-256 Payload Encrypted under Root Key K_0 (AAD0CF45).
+[21:20:12] [CLIENT_1] Successfully decrypted multicast [EXECUTIVE_BRIEF] from CLIENT_1: 'CONFIDENTIAL: Internal executive briefing regarding Q4 budget.' (Authenticated via AES-256-GCM tag)
+[21:20:12] [CLIENT_2] Successfully decrypted multicast [EXECUTIVE_BRIEF] from CLIENT_1: 'CONFIDENTIAL: Internal executive briefing regarding Q4 budget.' (Authenticated via AES-256-GCM tag)
+[21:20:12] [CLIENT_3] Successfully decrypted multicast [EXECUTIVE_BRIEF] from CLIENT_1: 'CONFIDENTIAL: Internal executive briefing regarding Q4 budget.' (Authenticated via AES-256-GCM tag)
+-> Active members who decrypted post-leave multicast: ['CLIENT_1', 'CLIENT_2', 'CLIENT_3']
+
+[CRYPTOGRAPHIC PROOF: BACKWARD SECRECY]
+-> Revoked CLIENT_7 attempting decryption with old held root key (5721A05D)...
+-> [SUCCESS] Cryptographic Decryption FAILED for CLIENT_7 as expected!
+   Exception: InvalidTag (AES-256-GCM authentication tag mismatch / key mismatch).
+   -> BACKWARD SECRECY MATHEMATICALLY AND CRYPTOGRAPHICALLY VERIFIED!
+
+===========================================================================
+        STEP 7: NEW MEMBER JOIN (CLIENT_4) & FORWARD SECRECY PROOF      
+===========================================================================
+[21:20:12] [CLIENT_4] Joining Group... LKH Rekey Sent: 3 Encrypted Blocks.
+[21:20:12] [KEY_SERVER] Assigned CLIENT_4 to Leaf Node 10. Updated Root Key K_0: DA04E8B8
+[21:20:12] [CLIENT_4] Successfully joined group at leaf 10. Holding 4 keys. Root K_0: DA04E8B8
+[21:20:12] [CLIENT_1] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (DA04E8B8).
+[21:20:12] [CLIENT_2] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (DA04E8B8).
+[21:20:12] [CLIENT_3] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (DA04E8B8).
+
+[CRYPTOGRAPHIC PROOF: FORWARD SECRECY]
+-> New member CLIENT_4 attempting to decrypt past message recorded in Step 3...
+   CLIENT_4 Current Root Key Fingerprint : DA04E8B8
+   Past Message Root Key Fingerprint     : 5721A05D
+-> [SUCCESS] Cryptographic Decryption FAILED for CLIENT_4 as expected!
+   Exception: InvalidTag (AES-256-GCM authentication tag mismatch / key mismatch).
+   -> FORWARD SECRECY MATHEMATICALLY AND CRYPTOGRAPHICALLY VERIFIED!
+
+===========================================================================
+               FINAL VERIFICATION CHECKLIST (SLIDE 39 - 40)             
+===========================================================================
+
++-------------------------------------------------------------------------+
+| Requirement                             | Evaluation | Status           |
++-------------------------------------------------------------------------+
+| 1. LKH Binary Tree (h=3, N=8)           | Balanced   | [PASSED] (35%)   |
+| 2. Member Join Rekeying (h=3 blocks)    | O(log N)   | [PASSED] (Slide) |
+| 3. Member Leave Rekeying (d*h=6 blocks) | O(log N)   | [PASSED] (Slide) |
+| 4. AES-256-GCM Multicast Encryption     | Authenticat| [PASSED] (30%)   |
+| 5. ABAC Policy Engine (Role, Time)      | Evaluated  | [PASSED] (25%)   |
+| 6. Backward Secrecy (Leave member cut)  | Enforced   | [PASSED] (Proven)|
+| 7. Forward Secrecy (Join member isolated| Enforced   | [PASSED] (Proven)|
++-------------------------------------------------------------------------+
+    
+[21:20:13] [KEY_SERVER] Client CLIENT_1 disconnected abruptly. Triggering backward secrecy rekey...
+[21:20:13] [CLIENT_3] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (6540420E).
+[21:20:13] [CLIENT_4] Received Rekey Msg -> Updated Path Keys to Root Key K_0_New (6540420E).
+[21:20:13] [KEY_SERVER] Client CLIENT_2 disconnected abruptly. Triggering backward secrecy rekey...
+[21:20:13] [KEY_SERVER] Failed to send broadcast to CLIENT_3: [WinError 10054] An existing connection was forcibly closed by the remote host
+[21:20:13] [KEY_SERVER] Failed to send broadcast to CLIENT_4: [WinError 10054] An existing connection was forcibly closed by the remote host
+[21:20:13] [KEY_SERVER] Client CLIENT_3 disconnected abruptly. Triggering backward secrecy rekey...
+[21:20:13] [KEY_SERVER] Failed to send broadcast to CLIENT_4: [WinError 10054] An existing connection was forcibly closed by the remote host
+[21:20:13] [KEY_SERVER] Client CLIENT_4 disconnected abruptly. Triggering backward secrecy rekey...
+[21:20:13] [KEY_SERVER] Server stopped.
+Simulation completed successfully.

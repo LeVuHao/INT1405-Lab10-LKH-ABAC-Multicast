@@ -2,11 +2,11 @@
 Automated Cryptographic & Security Verification Suite
 Course: Distributed Systems - Lab 10: Security Mechanisms
 
-Validates all 4 criteria of the Lab Grading Rubric (Slide 40):
-- LKH Binary Tree & Rekeying Logic (35%)
-- AES-256-GCM Multicast Encryption & Decryption (30%)
-- ABAC Policy Engine Evaluation (25%)
-- Code Structure & Security Assertions (10%)
+Validates core security requirements (Slide 40):
+- LKH Binary Tree & Rekeying Logic
+- AES-256-GCM Multicast Encryption & Decryption
+- ABAC Policy Engine Evaluation
+- Forward & Backward Secrecy Assertions
 """
 
 import unittest
@@ -25,7 +25,7 @@ class TestLab10SecurityMechanisms(unittest.TestCase):
         self.abac = ABACPolicyEngine()
 
     def test_01_tree_invariants(self):
-        """Rubric 35%: LKH Binary Tree structure and height invariants."""
+        """LKH Binary Tree structure and height invariants."""
         self.assertEqual(self.tree.height, 3)
         self.assertEqual(self.tree.arity, 2)
         self.assertEqual(self.tree.num_leaves, 8)
@@ -33,7 +33,7 @@ class TestLab10SecurityMechanisms(unittest.TestCase):
         self.assertEqual(self.tree.first_leaf_id, 7)
 
     def test_02_member_join_rekey_overhead(self):
-        """Rubric 35%: Member Join protocol generates exactly h = 3 rekey blocks."""
+        """Member Join protocol generates h = 3 rekey blocks."""
         leaf_id, path_keys, rekey_blocks = self.tree.join_member("CLIENT_A")
         self.assertEqual(leaf_id, 7)
         # Member holds leaf key + h ancestor keys = h + 1 = 4 keys
@@ -42,7 +42,7 @@ class TestLab10SecurityMechanisms(unittest.TestCase):
         self.assertEqual(len(rekey_blocks), self.tree.height)
 
     def test_03_member_leave_rekey_overhead(self):
-        """Rubric 35%: Member Leave protocol generates exactly d * h = 2 * 3 = 6 rekey blocks."""
+        """Member Leave protocol generates d * h = 2 * 3 = 6 rekey blocks."""
         # Join two members
         self.tree.join_member("CLIENT_A")
         self.tree.join_member("CLIENT_B")
@@ -55,7 +55,7 @@ class TestLab10SecurityMechanisms(unittest.TestCase):
         self.assertEqual(len(leave_blocks), expected_blocks)
 
     def test_04_aes_256_gcm_encryption_integrity(self):
-        """Rubric 30%: AES-256-GCM authenticated encryption and tamper detection."""
+        """AES-256-GCM authenticated encryption and tamper detection."""
         key = crypto_utils.generate_aes_key()
         self.assertEqual(len(key), 32)  # 256 bits
 
@@ -77,7 +77,7 @@ class TestLab10SecurityMechanisms(unittest.TestCase):
             crypto_utils.decrypt_aes_gcm(key, enc["nonce"], enc["ciphertext"], associated_data=b"WRONG_TOPIC")
 
     def test_05_abac_policy_evaluation(self):
-        """Rubric 25%: ABAC Policy Engine verifying Subject, Action, and Time attributes."""
+        """ABAC Policy Engine verifying Subject, Action, and Time attributes."""
         # Case A: Publisher during work hours (08:00 - 18:00) -> ALLOW
         sub_pub = {"id": "CLIENT_PUB", "role": "Publisher", "clearance": "TopSecret"}
         ok, reason = self.abac.evaluate(sub_pub, "multicast", {"classification": "Public"}, {"time": "14:15"})

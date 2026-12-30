@@ -59,5 +59,15 @@ python verify_security.py -v
 ### 5. Ảnh chụp màn hình kết quả chạy chương trình
 ![Kết quả chạy chương trình Lab 10](screenshots/demo_output.png)
 
-- Log đầy đủ của lần chạy kiểm thử gần nhất được lưu tại: [`output/run_output.txt`](output/run_output.txt)
-- Báo cáo chi tiết định dạng Word đính kèm tại: [`docs/Bao_Cao_Lab10_Secure_Group_Multicast_LKH_ABAC.docx`](docs/Bao_Cao_Lab10_Secure_Group_Multicast_LKH_ABAC.docx)
+### 6. Báo cáo thiết kế, Phân tích kỹ thuật & Kết quả kiểm thử
+#### 6.1. Cây khóa LKH `O(log N)` & So sánh chi phí
+- **Cấu trúc cây:** Cây nhị phân chiều cao `h = 3`, bậc `d = 2`, tối đa `N = 8` lá (`15` nút tổng cộng). Mỗi thành viên giữ `h + 1 = 4` khóa (khóa lá riêng, các KEK trên đường đi và khóa gốc `K_0`).
+- **Join (Forward Secrecy):** Làm mới `h = 3` khóa tổ tiên và mã hóa dưới khóa cũ tương ứng -> thành viên mới (`CLIENT_4`) không giải mã được bản tin đã gửi trước lúc tham gia (lỗi `InvalidTag` của AES-256-GCM).
+- **Leave / Mất kết nối đột ngột (Backward Secrecy):** Xóa khóa lá rời nhóm và tạo mới `h` KEK từ dưới lên, phát đúng `d * h = 2 * 3 = 6` block mã hóa bằng các khóa con còn lại (thay vì `N - 1` khóa đơn lẻ ở mô hình phẳng). Khi client rớt mạng bất ngờ không gửi `LEAVE`, Server vẫn tự thu hồi cây khóa và phát `LKH_REKEY` để tránh lệch khóa `K_0` cho nhóm.
+
+#### 6.2. ABAC Policy Engine & Kết quả kiểm chứng (`verify_security.py`: 7/7 OK)
+- Chỉ cho phép hành động `multicast`/`publish`, vai trò `Publisher`/`Admin`, cấp độ phân loại phù hợp và khung giờ `08:00`–`18:00` (`CLIENT_2` vai trò `Subscriber` hoặc `CLIENT_1` lúc `22:30` đều bị `DENIED`).
+- Toàn bộ 7 kiểm thử mật mã học (`verify_security.py`) và demo TCP Socket (`run_demo.py`) đều đạt 100% tiêu chí Rubric.
+
+- Log đầy đủ của lần chạy kiểm thử gần nhất: [`output/run_output.txt`](output/run_output.txt)
+- Báo cáo chi tiết định dạng Word đính kèm: [`docs/Bao_Cao_Lab10_Secure_Group_Multicast_LKH_ABAC.docx`](docs/Bao_Cao_Lab10_Secure_Group_Multicast_LKH_ABAC.docx)
